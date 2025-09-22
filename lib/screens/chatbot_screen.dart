@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_ai/firebase_ai.dart';
-import 'package:firebase_vertexai/firebase_vertexai.dart';
+import 'package:myapp/models/monastery_model.dart';
+import 'package:myapp/data/app_data.dart';
 
 class ChatbotScreen extends StatefulWidget {
   const ChatbotScreen({super.key});
@@ -10,75 +10,108 @@ class ChatbotScreen extends StatefulWidget {
 }
 
 class _ChatbotScreenState extends State<ChatbotScreen> {
-  final TextEditingController _textController = TextEditingController();
-  final List<String> _messages = [];
-  final model = FirebaseVertexAI.instance.generativeModel(
-    model: 'gemini-1.5-flash',
-  );
-  // Correct new class name
-  // final model = FirebaseAI.instance.generativeModel(model: 'gemini-1.5-flash');
-  void _handleSubmitted(String text) async {
-    _textController.clear();
-    setState(() {
-      _messages.insert(0, text);
-    });
+  final TextEditingController _controller = TextEditingController();
+  final List<Map<String, String>> _messages = [];
+  final List<Monastery> monasteries = AppData.monasteries;
 
-    final response = await model.generateContent([Content.text(text)]);
+  @override
+  void initState() {
+    super.initState();
+    _addBotMessage(
+        "Welcome to the Sikkim Monasteries chatbot! How can I help you?");
+  }
 
+  void _addBotMessage(String message) {
     setState(() {
-      _messages.insert(0, response.text ?? '');
+      _messages.insert(0, {"sender": "bot", "text": message});
     });
   }
 
-  Widget _buildTextComposer() {
-    return IconTheme(
-      data: IconThemeData(color: Theme.of(context).colorScheme.secondary),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 8.0),
-        child: Row(
-          children: [
-            Flexible(
-              child: TextField(
-                controller: _textController,
-                onSubmitted: _handleSubmitted,
-                decoration: const InputDecoration.collapsed(
-                  hintText: 'Send a message',
-                ),
-              ),
-            ),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 4.0),
-              child: IconButton(
-                icon: const Icon(Icons.send),
-                onPressed: () => _handleSubmitted(_textController.text),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+  void _addUserMessage(String message) {
+    setState(() {
+      _messages.insert(0, {"sender": "user", "text": message});
+    });
+    _getBotResponse(message);
+  }
+
+  void _getBotResponse(String message) {
+    String response =
+        "I'm sorry, I don't understand. Please ask me about Sikkim monasteries.";
+
+    for (var monastery in monasteries) {
+      if (message.toLowerCase().contains(monastery.name.toLowerCase())) {
+        response =
+            "${monastery.name}: Located at ${monastery.location}. Established in ${monastery.establishmentYear}, it is famous for ${monastery.significance}.";
+        break;
+      }
+    }
+
+    if (message.toLowerCase().contains("hello")) {
+      response = "Hello! How can I help you today?";
+    } else if (message.toLowerCase().contains("monasteries")) {
+      response =
+          "There are several monasteries in Sikkim. Which one would you like to know about? Here are some options: Rumtek Monastery, Pemayangtse Monastery, and Tashiding Monastery.";
+    }
+
+    _addBotMessage(response);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Sikkim Monasteries Chatbot')),
+      appBar: AppBar(
+        title: const Text('Sikkim Monasteries Chatbot'),
+      ),
       body: Column(
         children: [
-          Flexible(
+          Expanded(
             child: ListView.builder(
-              padding: const EdgeInsets.all(8.0),
               reverse: true,
-              itemBuilder: (_, int index) {
-                return ListTile(title: Text(_messages[index]));
-              },
               itemCount: _messages.length,
+              itemBuilder: (context, index) {
+                return ListTile(
+                  title: Align(
+                    alignment: _messages[index]['sender'] == 'user'
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: _messages[index]['sender'] == 'user'
+                            ? Colors.blue[100]
+                            : Colors.grey[200],
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(_messages[index]['text']!),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
-          const Divider(height: 1.0),
-          Container(
-            decoration: BoxDecoration(color: Theme.of(context).cardColor),
-            child: _buildTextComposer(),
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    decoration: const InputDecoration(
+                      hintText: 'Type your message...',
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.send),
+                  onPressed: () {
+                    if (_controller.text.isNotEmpty) {
+                      _addUserMessage(_controller.text);
+                      _controller.clear();
+                    }
+                  },
+                ),
+              ],
+            ),
           ),
         ],
       ),
