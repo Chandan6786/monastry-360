@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "327603670414",
+    "project_id": "monastry-360-b919f",
+    "storage_bucket": "monastry-360-b919f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:327603670414:android:00f08a7a6e6234a1ac28df",
+        "android_client_info": {
+          "package_name": "com.example.myapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQKt_-xpXxjQMhXaCA3uJ2zQ5UHHODUvQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
